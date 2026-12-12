@@ -4,6 +4,7 @@ che lo sostituisce nel confronto near-duplicate.
 import random
 import time
 import unittest
+from unittest.mock import patch
 
 from pipeline.dedup import (
     Deduplicator,
@@ -17,6 +18,20 @@ from pipeline.dedup import (
 
 def _brute_force_within_threshold(fingerprint, seen, threshold):
     return any(hamming_distance(fingerprint, s) <= threshold for s in seen)
+
+
+class TestPythonSimHashVoting(unittest.TestCase):
+    def test_strict_majority_matches_independent_bit_counts(self):
+        rng = random.Random(127)
+        with patch("pipeline.dedup.load_accumulator", return_value=None):
+            for size in (1, 2, 3, 7, 8, 15, 16, 31, 32, 127, 128):
+                hashes = [rng.getrandbits(64) for _ in range(size)]
+                expected = sum(
+                    1 << bit for bit in range(64)
+                    if sum((value >> bit) & 1 for value in hashes) > size // 2
+                )
+                with self.subTest(size=size), patch("pipeline.dedup._hash_token", side_effect=hashes):
+                    self.assertEqual(simhash("word " * size, shingle_size=1), expected)
 
 
 class TestChooseNumBands(unittest.TestCase):
