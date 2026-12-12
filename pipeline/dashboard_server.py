@@ -251,9 +251,28 @@ def _signal_label(value):
     return "Verifica assente"
 
 
+class _ReviewCache:
+    """Reuse the parsed dataset between requests to this local server."""
+
+    def __init__(self):
+        self.key = None
+        self.session = None
+
+    def open(self, dataset):
+        stat = dataset.stat()
+        key = (dataset, stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
+        if key != self.key:
+            self.session = ReviewSession(dataset)
+            self.key = key
+        else:
+            self.session.refresh_state()
+        return self.session
+
+
 def serve(config_path, open_browser):
     config_path = config_path.resolve()
     _read_config(config_path)
+    review_cache = _ReviewCache()
     token = secrets.token_urlsafe(32)
     message = ""
     process = None
@@ -322,7 +341,7 @@ def serve(config_path, open_browser):
                     dataset = _dataset_path(config)
                     if route.path == "/review":
                         after = parse_qs(route.query).get("after", [""])[0]
-                        self._send(_review_page(ReviewSession(dataset), token, after))
+                        self._send(_review_page(review_cache.open(dataset), token, after))
                         return
                     if route.path == "/report/approved":
                         dataset = dataset.with_name(f"{dataset.stem}_approved.jsonl")
@@ -359,7 +378,7 @@ def serve(config_path, open_browser):
                     message = _change_seed(config_path, form.get("seed", [""])[0],
                                            remove=self.path == "/remove-seed")
                 elif self.path == "/review":
-                    session = ReviewSession(_dataset_path(_read_config(config_path)))
+                    session = review_cache.open(_dataset_path(_read_config(config_path)))
                     record_id = form.get("record", [""])[0]
                     decision = form.get("decision", [""])[0]
                     record = next((record for record in session.pending()

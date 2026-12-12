@@ -50,6 +50,10 @@ class ReviewSession:
                 return json.load(f)
         return {}
 
+    def refresh_state(self) -> None:
+        """Pick up decisions saved by another review session."""
+        self.state = self._load_state()
+
     def _save_state(self) -> None:
         with self.state_path.open("w", encoding="utf-8") as f:
             json.dump(self.state, f, ensure_ascii=False, indent=2)
