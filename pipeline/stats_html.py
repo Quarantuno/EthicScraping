@@ -228,6 +228,12 @@ def render_dashboard(dataset_path):
         audit = check_dataset(dataset)
         invalid = {row["line"] for row in audit["findings"] if "invalid_record" in row["issues"]}
         dataset.seek(0)
-        records = [json.loads(line) for number, line in enumerate(dataset, 1)
-                   if line.strip() and number not in invalid]
+        records = []
+        for number, line in enumerate(dataset, 1):
+            if line.strip() and number not in invalid:
+                record = json.loads(line)
+                # Aggregates never use page bodies or titles.
+                record.pop("text", None)
+                record.pop("title", None)
+                records.append(record)
     return render_html(compute_stats(records, top_percent=100), top_n_domains=25, compliance=audit)

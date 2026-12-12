@@ -74,17 +74,27 @@ def simhash(text: str, bits: int = 64, shingle_size: int = 4) -> int:
         )
         return accumulator(hashes, len(hashes))
 
-    weights = [0] * bits
+    # Each integer stores one binary digit of all bit-position counters.
+    # XOR adds the digit; AND carries collisions into the next digit.
+    digits = [0] * len(shingles).bit_length()
     for shingle in shingles:
-        h = _hash_token(shingle, bits)
-        for i in range(bits):
-            weights[i] += 1 if (h >> i) & 1 else -1
+        carry = _hash_token(shingle, bits)
+        for index, digit in enumerate(digits):
+            if not carry:
+                break
+            digits[index] = digit ^ carry
+            carry &= digit
 
-    fingerprint = 0
-    for i in range(bits):
-        if weights[i] > 0:
-            fingerprint |= (1 << i)
-    return fingerprint
+    # Compare every counter to floor(n/2) in parallel. A higher digit
+    # overrides the lower digits when it differs from the threshold.
+    threshold = len(shingles) // 2
+    majority = 0
+    for index, digit in enumerate(digits):
+        if (threshold >> index) & 1:
+            majority &= digit
+        else:
+            majority |= digit
+    return majority if bits > 0 else 0
 
 
 def hamming_distance(a: int, b: int) -> int:
