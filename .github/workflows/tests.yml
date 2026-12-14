@@ -45,3 +45,9 @@ jobs:
 
       - name: Run test suite
         run: python -m unittest discover -s tests -v
+
+      - name: Test optional Rust shingle hashing
+        if: matrix.python-version == '3.12'
+        run: |
+          cargo build --manifest-path native/Cargo.toml --locked --release
+          SCRAPELLM_SIMHASH_LIB="$PWD/native/target/release/libethic_simhash.so" python -m unittest tests.test_dedup -v

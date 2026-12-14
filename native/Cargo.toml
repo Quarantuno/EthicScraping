@@ -1,0 +1,16 @@
+[package]
+name = "ethic_simhash"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+path = "simhash.rs"
+crate-type = ["cdylib"]
+
+[features]
+default = ["batch"]
+batch = ["dep:sha1"]
+
+[dependencies]
+sha1 = { version = "0.10", optional = true }

@@ -209,12 +209,12 @@ Alternatively, install it as a proper package (`pyproject.toml`,
 
 ### Optional Rust acceleration for SimHash
 
-The 64-bit SimHash voting loop can use a native Rust library. Python
-continues to handle tokenization, hashing, crawling, and dataset writing.
+The optional Rust library computes shingle hashes and bit votes for 64-bit
+SimHash in one call per document. Python handles Unicode tokenization.
 
 ```bash
-rustc --edition 2021 --crate-type cdylib -O native/simhash.rs -o libethic_simhash.dylib
-SCRAPELLM_SIMHASH_LIB="$PWD/libethic_simhash.dylib" python3 main.py run --config config/sources.yaml
+cargo build --manifest-path native/Cargo.toml --release --locked
+SCRAPELLM_SIMHASH_LIB="$PWD/native/target/release/libethic_simhash.dylib" python3 main.py run --config config/sources.yaml
 ```
 
 Use the platform library suffix (`.dylib` on macOS, `.so` on Linux).

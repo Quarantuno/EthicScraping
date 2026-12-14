@@ -26,7 +26,7 @@ import hashlib
 import re
 from typing import Dict, List, Optional, Set
 
-from .native_simhash import load_accumulator
+from .native_simhash import load_accumulator, load_token_hasher
 
 TOKEN_PATTERN = re.compile(r"\w+", re.UNICODE)
 
@@ -63,7 +63,15 @@ def _hash_token(token: str, bits: int) -> int:
 def simhash(text: str, bits: int = 64, shingle_size: int = 4) -> int:
     """Impronta a `bits` bit: documenti simili producono impronte con
     poca distanza di Hamming tra loro."""
-    shingles = _shingles(_tokenize(text), shingle_size)
+    tokens = _tokenize(text)
+    if not tokens:
+        return 0
+    hasher = load_token_hasher() if bits == 64 and shingle_size > 0 else None
+    if hasher is not None:
+        encoded = " ".join(tokens).encode("utf-8")
+        return hasher(encoded, len(encoded), min(shingle_size, len(tokens)))
+
+    shingles = _shingles(tokens, shingle_size)
     if not shingles:
         return 0
 
