@@ -223,12 +223,12 @@ posto di `python main.py` in tutto quello che segue (`scrapellm run`,
 
 ### Accelerazione Rust opzionale per SimHash
 
-Il calcolo dei voti di SimHash a 64 bit può usare una libreria nativa
-Rust. Python gestisce tokenizzazione, hashing, crawl e scrittura del dataset.
+La libreria Rust opzionale calcola hash e voti di SimHash a 64 bit in
+una chiamata per documento. Python gestisce la tokenizzazione Unicode.
 
 ```bash
-rustc --edition 2021 --crate-type cdylib -O native/simhash.rs -o libethic_simhash.dylib
-SCRAPELLM_SIMHASH_LIB="$PWD/libethic_simhash.dylib" python3 main.py run --config config/sources.yaml
+cargo build --manifest-path native/Cargo.toml --release --locked
+SCRAPELLM_SIMHASH_LIB="$PWD/native/target/release/libethic_simhash.dylib" python3 main.py run --config config/sources.yaml
 ```
 
 Usa l’estensione adatta al sistema (`.dylib` su macOS, `.so` su Linux).

@@ -23,7 +23,8 @@ def _brute_force_within_threshold(fingerprint, seen, threshold):
 class TestPythonSimHashVoting(unittest.TestCase):
     def test_strict_majority_matches_independent_bit_counts(self):
         rng = random.Random(127)
-        with patch("pipeline.dedup.load_accumulator", return_value=None):
+        with patch("pipeline.dedup.load_accumulator", return_value=None), \
+                patch("pipeline.dedup.load_token_hasher", return_value=None):
             for size in (1, 2, 3, 7, 8, 15, 16, 31, 32, 127, 128):
                 hashes = [rng.getrandbits(64) for _ in range(size)]
                 expected = sum(
@@ -32,6 +33,21 @@ class TestPythonSimHashVoting(unittest.TestCase):
                 )
                 with self.subTest(size=size), patch("pipeline.dedup._hash_token", side_effect=hashes):
                     self.assertEqual(simhash("word " * size, shingle_size=1), expected)
+
+
+class TestRustTokenHashing(unittest.TestCase):
+    def test_native_fingerprints_match_python(self):
+        from pipeline.native_simhash import load_token_hasher
+
+        if load_token_hasher() is None:
+            self.skipTest("Rust token hasher is optional")
+        for text in ("", "word", "CAFÉ Straße 中文 42", "one_two—three " * 80, "x" * 1000):
+            for width in (1, 2, 4, 17, 1000):
+                with self.subTest(text=text[:15], width=width):
+                    actual = simhash(text, shingle_size=width)
+                    with patch("pipeline.dedup.load_accumulator", return_value=None), \
+                            patch("pipeline.dedup.load_token_hasher", return_value=None):
+                        self.assertEqual(actual, simhash(text, shingle_size=width))
 
 
 class TestChooseNumBands(unittest.TestCase):
